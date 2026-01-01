@@ -1,0 +1,40 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: file-organizer-postgres
+    environment:
+      POSTGRES_DB: file_organizer
+      POSTGRES_USER: file_organizer
+      POSTGRES_PASSWORD: file_organizer_pass
+    ports:
+    - 5432:5432
+    volumes:
+    - pg_data:/var/lib/postgresql/data
+    restart: unless-stopped
+  api:
+    build: ./api
+    container_name: file-organizer-api
+    ports:
+    - 5000:5000
+    environment:
+      DATABASE_URL: postgresql://file_organizer:file_organizer_pass@postgres:5432/file_organizer
+    volumes:
+    - ./downloads:/workspace/File-Organizer-2.0/downloads
+    - ./organized:/workspace/File-Organizer-2.0/organized
+    - ./logs:/workspace/File-Organizer-2.0/logs
+    restart: unless-stopped
+    depends_on:
+    - postgres
+  bot:
+    build:
+      context: ./bot
+      dockerfile: Dockerfile
+    container_name: file-organizer-bot
+    environment:
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN}
+      API_BASE_URL: http://api:5000
+    depends_on:
+    - api
+    restart: unless-stopped
+volumes:
+  pg_data: null
